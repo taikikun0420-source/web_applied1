@@ -1,29 +1,49 @@
-// プレイヤー：7-2の四角と状態ごとの色を使用（7-3・7-4の画像アニメは省略）
+// プレイヤー：移動・ジャンプ・アニメーション・HP
 const GRAVITY = 2000;
 const JUMP_SPEED = 700;
 const MOVE_SPEED = 240;
 const MAX_JUMPS = 2;
 const FALL_GRAVITY_RATE = 2;
-
 const MAX_HP = 3;
 const HIT_TIME = 1;
 
-const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", hp: MAX_HP, hitTimer: 0 };
+const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", frameIndex: 0, frameTimer: 0, facing: 1, hp: MAX_HP, hitTimer: 0 };
 
-const STATE_COLORS = {
-  idle: "#7ef5e1",
-  run: "#6dd3ff",
-  jump: "#ffd166",
-  fall: "#ff9999"
+const playerImg = new Image();
+playerImg.src = "7-3_bird.png";
+const FRAME_SIZE = 32;
+const FRAME_TIME = 0.12;
+
+const ANIMS = {
+  idle: { row: 0, count: 2 },
+  run:  { row: 1, count: 4 },
+  jump: { row: 2, count: 2 },
+  fall: { row: 3, count: 2 },
 };
+
+// 最初の値に戻す
+function resetPlayer() {
+  player.x = 80;
+  player.y = 20;
+  player.vx = 0;
+  player.vy = 0;
+  player.isGrounded = false;
+  player.jumpsLeft = MAX_JUMPS;
+  player.state = "idle";
+  player.frameIndex = 0;
+  player.frameTimer = 0;
+  player.facing = 1;
+  player.hp = MAX_HP;
+  player.hitTimer = 0;
+}
 
 const keys = {};
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" || e.code === "ArrowLeft" || e.code === "ArrowRight") {
+  keys[e.code] = true;
+  if (e.code === "Space") {
     e.preventDefault();
   }
-  keys[e.code] = true;
-  if (gameState === "play" && !e.repeat && e.code === "Space" && player.jumpsLeft > 0) {
+  if (e.code === "Space" && !e.repeat && gameState === "play" && player.jumpsLeft > 0) {
     player.vy = -JUMP_SPEED;
     player.jumpsLeft = player.jumpsLeft - 1;
   }
@@ -57,8 +77,6 @@ function decideState() {
 }
 
 function updatePlayer(dt) {
-  // 無敵時間を減らす
-  player.hitTimer = Math.max(0, player.hitTimer - dt);
   player.vx = 0;
   if (keys["ArrowRight"]) {
     player.vx = MOVE_SPEED;
@@ -67,34 +85,57 @@ function updatePlayer(dt) {
     player.vx = -MOVE_SPEED;
   }
   player.x = player.x + player.vx * dt;
-  player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+  // 画面の外へ出ないようにする
+  player.x = Math.max(0, Math.min(player.x, canvas.width - player.w));
+
+  if (player.vx > 0) {
+    player.facing = 1;
+  }
+  if (player.vx < 0) {
+    player.facing = -1;
+  }
 
   const g = player.vy > 0 ? GRAVITY * FALL_GRAVITY_RATE : GRAVITY;
   player.vy = player.vy + g * dt;
   player.y = player.y + player.vy * dt;
   collideWithFloor();
-  player.state = decideState();
+  const newState = decideState();
+  if (newState !== player.state) {
+    player.state = newState;
+    player.frameIndex = 0;
+    player.frameTimer = 0;
+  }
+
+  player.frameTimer = player.frameTimer + dt;
+  if (player.frameTimer >= FRAME_TIME) {
+    player.frameIndex = (player.frameIndex + 1) % ANIMS[player.state].count;
+    player.frameTimer = 0;
+  }
+
+  // 当たらない時間
+  if (player.hitTimer > 0) {
+    player.hitTimer = player.hitTimer - dt;
+  }
 }
 
 function drawPlayer() {
-  ctx.save();
-  // 無敵時間中は半透明にする
   if (player.hitTimer > 0) {
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.4;
   }
-  ctx.fillStyle = STATE_COLORS[player.state];
-  ctx.fillRect(player.x, player.y, player.w, player.h);
-  ctx.restore();
-}
 
-function resetPlayer() {
-  player.x = 80;
-  player.y = 20;
-  player.vx = 0;
-  player.vy = 0;
-  player.isGrounded = false;
-  player.jumpsLeft = MAX_JUMPS;
-  player.state = "idle";
-  player.hp = MAX_HP;
-  player.hitTimer = 0;
+  const sx = player.frameIndex * FRAME_SIZE;
+  const sy = ANIMS[player.state].row * FRAME_SIZE;
+  ctx.save();
+  ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+  ctx.scale(player.facing, 1);
+  if (playerImg.complete && playerImg.naturalWidth > 0) {
+    ctx.drawImage(playerImg, sx, sy, FRAME_SIZE, FRAME_SIZE,
+      -player.w / 2, -player.h / 2, player.w, player.h);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = "#e8eeff";
+  ctx.font = "14px monospace";
+  ctx.fillText("vy = " + player.vy.toFixed(0) + "   jumpsLeft = " + player.jumpsLeft + "   state = " + player.state + "   frameIndex = " + player.frameIndex + "   hp = " + player.hp, 10, 20);
 }

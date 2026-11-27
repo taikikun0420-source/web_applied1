@@ -1,4 +1,4 @@
-// 全体の流れ：状態管理 → 動かす → 当たり判定 → 描く
+// 全体の流れ：動かす → 当たり判定 → 描く
 let gameState = "title";
 let score = 0;
 
@@ -6,9 +6,6 @@ function resetGame() {
   resetPlayer();
   resetEnemies();
   score = 0;
-  for (const key in keys) {
-    keys[key] = false;
-  }
 }
 
 function startGame() {
@@ -17,71 +14,77 @@ function startGame() {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.repeat) return;
+  if (e.repeat) {
+    return;
+  }
   if (e.code === "Enter" && (gameState === "title" || gameState === "gameover")) {
     startGame();
-  } else if (e.code === "KeyP" || e.code === "Escape") {
+  }
+  if (e.code === "KeyP") {
     if (gameState === "play") {
       gameState = "pause";
     } else if (gameState === "pause") {
       gameState = "play";
     }
-  } else if (e.code === "KeyR" && gameState !== "title") {
+  }
+});
+
+canvas.addEventListener("pointerdown", () => {
+  if (gameState === "title" || gameState === "gameover") {
     startGame();
   }
 });
 
-window.addEventListener("blur", () => {
-  for (const key in keys) keys[key] = false;
-});
-
 function update(dt) {
-  if (gameState !== "play") return;
+  if (gameState !== "play") {
+    return;
+  }
   const prevBottom = player.y + player.h;
   updatePlayer(dt);
   spawnEnemies(dt);
   updateEnemies(dt);
   collideWithEnemies(prevBottom);
+  if (player.hp <= 0) {
+    gameState = "gameover";
+  }
+}
+
+function drawMessage(text, sub) {
+  ctx.fillStyle = "#e8eeff";
+  ctx.textAlign = "center";
+  ctx.font = "32px sans-serif";
+  ctx.fillText(text, canvas.width / 2, 150);
+  ctx.font = "16px sans-serif";
+  ctx.fillText(sub, canvas.width / 2, 190);
+  ctx.textAlign = "left";
+  ctx.font = "14px monospace";
 }
 
 function drawHud() {
   ctx.fillStyle = "#e8eeff";
-  ctx.font = "16px monospace";
-  ctx.textAlign = "left";
-  ctx.fillText("HP = " + player.hp + "   SCORE = " + score + "   敵 = " + enemies.length, 10, 22);
-}
-
-function drawMessage(title, subtitle) {
-  ctx.save();
-  ctx.fillStyle = "rgba(11, 16, 32, 0.75)";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#e8eeff";
-  ctx.font = "bold 40px sans-serif";
-  ctx.fillText(title, canvas.width / 2, 150);
-  ctx.font = "18px sans-serif";
-  ctx.fillText(subtitle, canvas.width / 2, 192);
-  if (gameState === "gameover") {
-    ctx.fillText("SCORE = " + score, canvas.width / 2, 230);
-  }
-  ctx.restore();
+  ctx.fillText("SCORE " + score, 500, 20);
+  ctx.strokeStyle = "#e8eeff";
+  ctx.strokeRect(500, 30, 120, 12);
+  ctx.fillStyle = "#7ef5e1";
+  ctx.fillRect(500, 30, 120 * player.hp / MAX_HP, 12);
 }
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawStage();
   if (gameState === "title") {
-    drawMessage("MY GAME", "Enter またはクリックでスタート");
-  } else {
-    drawEnemies();
-    drawPlayer();
-    drawHud();
-    if (gameState === "pause") {
-      drawMessage("PAUSE", "P または Esc で再開");
-    }
-    if (gameState === "gameover") {
-      drawMessage("GAME OVER", "Enter またはクリックでやり直し");
-    }
+    drawMessage("my game", "Enter かクリックで始める");
+    drawAim();
+    return;
+  }
+  drawEnemies();
+  drawPlayer();
+  drawHud();
+  if (gameState === "pause") {
+    drawMessage("PAUSE", "P でつづける");
+  }
+  if (gameState === "gameover") {
+    drawMessage("GAME OVER", "SCORE " + score + "　Enter かクリックでもう一度");
   }
   drawAim();
 }
@@ -96,5 +99,4 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-resetGame();
 requestAnimationFrame(loop);

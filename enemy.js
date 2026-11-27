@@ -1,10 +1,11 @@
 // 敵：作る・入れる・動かす・踏まれたら倒す・描く
+const MAX_ENEMIES = 6;
+
 function createEnemy(x, vx) {
   return { x: x, y: floor.y - 32, w: 32, h: 32, vx: vx, alive: true };
 }
 
 let enemies = [];
-const MAX_ENEMIES = 6;
 let spawnTimer = 0;
 let nextSpawn = 2;
 
@@ -17,18 +18,18 @@ function resetEnemies() {
   nextSpawn = 2;
 }
 
-// 一定時間ごとに敵を出す（最大6体）
 function spawnEnemies(dt) {
-  spawnTimer += dt;
+  spawnTimer = spawnTimer + dt;
   if (spawnTimer >= nextSpawn) {
+    if (enemies.length < MAX_ENEMIES) {
+      if (Math.random() < 0.5) {
+        enemies.push(createEnemy(0, 100));
+      } else {
+        enemies.push(createEnemy(canvas.width - 32, -100));
+      }
+    }
     spawnTimer = 0;
     nextSpawn = 1 + Math.random() * 2;
-    if (enemies.length < MAX_ENEMIES) {
-      const left = Math.random() < 0.5;
-      const x = left ? 0 : canvas.width - 32;
-      const vx = (left ? 1 : -1) * (60 + Math.random() * 60);
-      enemies.push(createEnemy(x, vx));
-    }
   }
 }
 
@@ -48,20 +49,13 @@ function updateEnemies(dt) {
 
 function collideWithEnemies(prevBottom) {
   for (const enemy of enemies) {
-    if (!enemy.alive || !aabb(player, enemy)) continue;
-    if (prevBottom <= enemy.y && player.vy > 0) {
+    if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
       enemy.alive = false;
-      player.y = enemy.y - player.h;
       player.vy = -JUMP_SPEED / 2;
-      player.isGrounded = false;
-      score += 100;
-    } else if (player.hitTimer <= 0) {
-      player.hp = Math.max(0, player.hp - 1);
+      score = score + 1;  // ★ main.js の値を書き換える
+    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
+      player.hp = player.hp - 1;  // ★ player.js の値を書き換える
       player.hitTimer = HIT_TIME;
-      if (player.hp === 0) {
-        gameState = "gameover";
-        break;
-      }
     }
   }
   enemies = enemies.filter((enemy) => enemy.alive);
@@ -72,4 +66,7 @@ function drawEnemies() {
   for (const enemy of enemies) {
     ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
   }
+  ctx.fillStyle = "#e8eeff";
+  ctx.font = "14px monospace";
+  ctx.fillText("敵 = " + enemies.length, 10, 40);
 }
