@@ -1,8 +1,17 @@
 // 敵：作る・入れる・動かす・踏まれたら倒す・描く
 const MAX_ENEMIES = 6;
 
-function createEnemy(x, vx) {
-  return { x: x, y: floor.y - 32, w: 32, h: 32, vx: vx, alive: true };
+function createEnemy(x, vx, type = "normal") {
+  return {
+    x: x,
+    y: floor.y - 32,
+    w: 32,
+    h: 32,
+    vx: vx,
+    alive: true,
+    type: type, 
+    startX: x    
+  };
 }
 
 let enemies = [];
@@ -14,12 +23,17 @@ function resetEnemies() {
   enemies.push(createEnemy(200, 80));
   enemies.push(createEnemy(380, -120));
   enemies.push(createEnemy(540, 60));
+
+  // ★ 見回りをする敵を追加
+  enemies.push(createEnemy(100, 50, "mihari"));
+
   spawnTimer = 0;
   nextSpawn = 2;
 }
 
 function spawnEnemies(dt) {
   spawnTimer = spawnTimer + dt;
+
   if (spawnTimer >= nextSpawn) {
     if (enemies.length < MAX_ENEMIES) {
       if (Math.random() < 0.5) {
@@ -28,6 +42,7 @@ function spawnEnemies(dt) {
         enemies.push(createEnemy(canvas.width - 32, -100));
       }
     }
+
     spawnTimer = 0;
     nextSpawn = 1 + Math.random() * 2;
   }
@@ -36,36 +51,68 @@ function spawnEnemies(dt) {
 function updateEnemies(dt) {
   for (const enemy of enemies) {
     enemy.x = enemy.x + enemy.vx * dt;
-    if (enemy.x < 0) {
-      enemy.x = 0;
-      enemy.vx = -enemy.vx;
+
+    // ★ 見回りをする敵
+    if (enemy.type === "mihari") {
+      if (enemy.x < enemy.startX - 80) {
+        enemy.x = enemy.startX - 80;
+        enemy.vx = -enemy.vx;
+      }
+
+      if (enemy.x > enemy.startX + 80) {
+        enemy.x = enemy.startX + 80;
+        enemy.vx = -enemy.vx;
+      }
     }
-    if (enemy.x + enemy.w > canvas.width) {
-      enemy.x = canvas.width - enemy.w;
-      enemy.vx = -enemy.vx;
+
+    // 通常の敵
+    else {
+      if (enemy.x < 0) {
+        enemy.x = 0;
+        enemy.vx = -enemy.vx;
+      }
+
+      if (enemy.x + enemy.w > canvas.width) {
+        enemy.x = canvas.width - enemy.w;
+        enemy.vx = -enemy.vx;
+      }
     }
   }
 }
 
 function collideWithEnemies(prevBottom) {
   for (const enemy of enemies) {
-    if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
+    if (aabb(player, enemy) &&
+        prevBottom <= enemy.y &&
+        player.vy > 0) {
+
       enemy.alive = false;
       player.vy = -JUMP_SPEED / 2;
-      score = score + 1;  // ★ main.js の値を書き換える
-    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
-      player.hp = player.hp - 1;  // ★ player.js の値を書き換える
+      score = score + 1;
+
+    } else if (aabb(player, enemy) &&
+               player.hitTimer <= 0) {
+
+      player.hp = player.hp - 1;
       player.hitTimer = HIT_TIME;
     }
   }
+
   enemies = enemies.filter((enemy) => enemy.alive);
 }
 
 function drawEnemies() {
-  ctx.fillStyle = "#ff6b6b";
   for (const enemy of enemies) {
+
+    if (enemy.type === "mihari") {
+      ctx.fillStyle = "#ffa500";
+    } else {
+      ctx.fillStyle = "#ff6b6b";
+    }
+
     ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
   }
+
   ctx.fillStyle = "#e8eeff";
   ctx.font = "14px monospace";
   ctx.fillText("敵 = " + enemies.length, 10, 40);
