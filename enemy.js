@@ -8,9 +8,11 @@ function createEnemy(x, vx, type = "normal") {
     w: 32,
     h: 32,
     vx: vx,
+    vy: 0,           
     alive: true,
-    type: type, 
-    startX: x    
+    type: type,
+    startX: x,
+    jumpTimer: 0     
   };
 }
 
@@ -24,8 +26,11 @@ function resetEnemies() {
   enemies.push(createEnemy(380, -120));
   enemies.push(createEnemy(540, 60));
 
-  // ★ 見回りをする敵を追加
+  // 見回りをする敵
   enemies.push(createEnemy(100, 50, "mihari"));
+
+  
+  enemies.push(createEnemy(300, 70, "jump"));
 
   spawnTimer = 0;
   nextSpawn = 2;
@@ -52,7 +57,7 @@ function updateEnemies(dt) {
   for (const enemy of enemies) {
     enemy.x = enemy.x + enemy.vx * dt;
 
-    // ★ 見回りをする敵
+    // 見回りをする敵
     if (enemy.type === "mihari") {
       if (enemy.x < enemy.startX - 80) {
         enemy.x = enemy.startX - 80;
@@ -65,7 +70,7 @@ function updateEnemies(dt) {
       }
     }
 
-    // 通常の敵
+    // 通常の敵とジャンプする敵
     else {
       if (enemy.x < 0) {
         enemy.x = 0;
@@ -75,6 +80,33 @@ function updateEnemies(dt) {
       if (enemy.x + enemy.w > canvas.width) {
         enemy.x = canvas.width - enemy.w;
         enemy.vx = -enemy.vx;
+      }
+    }
+
+    
+    if (enemy.type === "jump") {
+
+      // タイマーを進める
+      enemy.jumpTimer = enemy.jumpTimer + dt;
+
+      // 2秒経過していて、床にいるならジャンプ
+      if (enemy.jumpTimer >= 2 &&
+          enemy.y + enemy.h >= floor.y) {
+
+        enemy.vy = -400;
+        enemy.jumpTimer = 0;
+      }
+
+      // 重力
+      enemy.vy = enemy.vy + 1000 * dt;
+
+      // 縦方向に移動
+      enemy.y = enemy.y + enemy.vy * dt;
+
+      // 床に着地する
+      if (enemy.y + enemy.h >= floor.y) {
+        enemy.y = floor.y - enemy.h;
+        enemy.vy = 0;
       }
     }
   }
@@ -106,6 +138,10 @@ function drawEnemies() {
 
     if (enemy.type === "mihari") {
       ctx.fillStyle = "#ffa500";
+
+    } else if (enemy.type === "jump") {
+      ctx.fillStyle = "#a855f7";
+
     } else {
       ctx.fillStyle = "#ff6b6b";
     }
