@@ -7,7 +7,7 @@ const FALL_GRAVITY_RATE = 2;
 const MAX_HP = 3;
 const HIT_TIME = 1;
 
-const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", frameIndex: 0, frameTimer: 0, facing: 1, hp: MAX_HP, hitTimer: 0 };
+const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", frameIndex: 0, frameTimer: 0, facing: 1, hp: MAX_HP, hitTimer: 0, aim: 0 };
 
 const playerImg = new Image();
 playerImg.src = "7-3_bird.png";
@@ -35,6 +35,7 @@ function resetPlayer() {
   player.facing = 1;
   player.hp = MAX_HP;
   player.hitTimer = 0;
+  player.aim = 0;
 }
 
 const keys = {};
@@ -116,6 +117,11 @@ function updatePlayer(dt) {
   if (player.hitTimer > 0) {
     player.hitTimer = player.hitTimer - dt;
   }
+
+  // 照準の向き（９-６）
+  const pcx = player.x + player.w / 2;
+  const pcy = player.y + player.h / 2;
+  player.aim = Math.atan2(mouse.y - pcy, mouse.x - pcx);
 }
 
 function drawPlayer() {
@@ -138,4 +144,15 @@ function drawPlayer() {
   ctx.fillStyle = "#e8eeff";
   ctx.font = "14px monospace";
   ctx.fillText("vy = " + player.vy.toFixed(0) + "   jumpsLeft = " + player.jumpsLeft + "   state = " + player.state + "   frameIndex = " + player.frameIndex + "   hp = " + player.hp, 10, 20);
+  ctx.fillText("aim = " + Math.round(player.aim * 180 / Math.PI), 10, 80);
+}
+
+// 砲身を描く（９-６）
+function drawCannon() {
+  ctx.save();
+  ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+  ctx.rotate(player.aim);
+  ctx.fillStyle = "#ffd166";
+  ctx.fillRect(0, -3, 28, 6);
+  ctx.restore();
 }
