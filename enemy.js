@@ -8,11 +8,17 @@ function createEnemy(x, vx, type = "normal") {
     w: 32,
     h: 32,
     vx: vx,
-    vy: 0,           
+    vy: 0,
     alive: true,
     type: type,
     startX: x,
-    jumpTimer: 0     
+    jumpTimer: 0,
+
+    // 波打つ敵に使う変数
+    time: 0,
+    baseY: floor.y - 80,
+    amp: 40,
+    speed: 3
   };
 }
 
@@ -29,8 +35,11 @@ function resetEnemies() {
   // 見回りをする敵
   enemies.push(createEnemy(100, 50, "mihari"));
 
-  
+  // ジャンプする敵
   enemies.push(createEnemy(300, 70, "jump"));
+
+  // 波打つ敵
+  enemies.push(createEnemy(400, 100, "wave"));
 
   spawnTimer = 0;
   nextSpawn = 2;
@@ -70,7 +79,7 @@ function updateEnemies(dt) {
       }
     }
 
-    // 通常の敵とジャンプする敵
+    // 画面端で折り返す
     else {
       if (enemy.x < 0) {
         enemy.x = 0;
@@ -83,13 +92,11 @@ function updateEnemies(dt) {
       }
     }
 
-    
+    // ジャンプする敵
     if (enemy.type === "jump") {
 
-      // タイマーを進める
       enemy.jumpTimer = enemy.jumpTimer + dt;
 
-      // 2秒経過していて、床にいるならジャンプ
       if (enemy.jumpTimer >= 2 &&
           enemy.y + enemy.h >= floor.y) {
 
@@ -97,17 +104,21 @@ function updateEnemies(dt) {
         enemy.jumpTimer = 0;
       }
 
-      // 重力
       enemy.vy = enemy.vy + 1000 * dt;
-
-      // 縦方向に移動
       enemy.y = enemy.y + enemy.vy * dt;
 
-      // 床に着地する
       if (enemy.y + enemy.h >= floor.y) {
         enemy.y = floor.y - enemy.h;
         enemy.vy = 0;
       }
+    }
+
+    // 波打つ敵
+    if (enemy.type === "wave") {
+      enemy.time = enemy.time + dt;
+
+      enemy.y = enemy.baseY
+        + Math.sin(enemy.time * enemy.speed) * enemy.amp;
     }
   }
 }
@@ -141,6 +152,9 @@ function drawEnemies() {
 
     } else if (enemy.type === "jump") {
       ctx.fillStyle = "#a855f7";
+
+    } else if (enemy.type === "wave") {
+      ctx.fillStyle = "#38bdf8";
 
     } else {
       ctx.fillStyle = "#ff6b6b";
