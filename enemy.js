@@ -113,10 +113,12 @@ function updateEnemies(dt) {
 }
 
 function collideWithEnemies(prevBottom) {
+  const falling = player.vy > 0;
+
   for (const enemy of enemies) {
     if (aabb(player, enemy) &&
         prevBottom <= enemy.y &&
-        player.vy > 0) {
+        falling) {
 
       enemy.alive = false;
       player.vy = -JUMP_SPEED / 2;
