@@ -72,6 +72,7 @@ function collideBullets() {
       if (b.alive && enemy.alive && aabb(b, enemy)) {
         b.alive = false;
         enemy.alive = false;
+        addExplosion(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2);
         score = score + 1;
       }
     }

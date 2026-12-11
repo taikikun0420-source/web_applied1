@@ -5,9 +5,10 @@ let score = 0;
 function resetGame() {
   resetPlayer();
   resetEnemies();
-  resetBars();               // ９-５
-  resetBullets();            // １０-５
-  resetChasers();            // １０-６
+  resetBars();               
+  resetBullets();            
+  resetChasers();
+  resetExplosions();            
   score = 0;
 }
 
@@ -48,11 +49,12 @@ function update(dt) {
   updateEnemies(dt);
   collideWithEnemies(prevBottom);
   updateBars(dt);
-  collideWithBars();         // ９-５
-  updateBullets(dt);         // １０-５
-  collideBullets();          // １０-５
-  updateChasers(dt);         // １０-６
-  collideWithChasers();      // １０-６
+  collideWithBars();         
+  updateBullets(dt);        
+  collideBullets();         
+  updateChasers(dt);        
+  collideWithChasers();
+  updateExplosions(dt);     
   if (player.hp <= 0) {
     gameState = "gameover";
   }
@@ -87,11 +89,12 @@ function draw() {
     return;
   }
   drawEnemies();
-  drawBars();                // ９-５
-  drawChasers();             // １０-６
+  drawBars();                
+  drawChasers();             
   drawPlayer();
-  drawCannon();              // ９-６
-  drawBullets();             // １０-５
+  drawCannon();              
+  drawBullets();   
+  drawExplosions();          
   drawHud();
   if (gameState === "pause") {
     drawMessage("PAUSE", "P でつづける");

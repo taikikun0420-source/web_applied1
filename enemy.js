@@ -121,6 +121,7 @@ function collideWithEnemies(prevBottom) {
         falling) {
 
       enemy.alive = false;
+      addExplosion(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2);
       player.vy = -JUMP_SPEED / 2;
       score = score + 1;
 
