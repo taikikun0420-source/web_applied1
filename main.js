@@ -1,14 +1,15 @@
 // 全体の流れ：動かす → 当たり判定 → 描く
-let gameState = "title";
+let gameState = "title";   // title・play・pause・gameover・clear（１１-６）
 let score = 0;
 
 function resetGame() {
   resetPlayer();
+  updateCamera();
   resetEnemies();
-  resetBars();               
-  resetBullets();            
-  resetChasers();
-  resetExplosions();            
+  resetBars();               // ９-５
+  resetBullets();            // １０-５
+  resetChasers();            // １０-６
+  resetExplosions();
   score = 0;
 }
 
@@ -21,7 +22,7 @@ document.addEventListener("keydown", (e) => {
   if (e.repeat) {
     return;
   }
-  if (e.code === "Enter" && (gameState === "title" || gameState === "gameover")) {
+  if (e.code === "Enter" && (gameState === "title" || gameState === "gameover" || gameState === "clear")) {
     startGame();
   }
   if (e.code === "KeyP") {
@@ -34,7 +35,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 canvas.addEventListener("pointerdown", () => {
-  if (gameState === "title" || gameState === "gameover") {
+  if (gameState === "title" || gameState === "gameover" || gameState === "clear") {
     startGame();
   }
 });
@@ -45,18 +46,27 @@ function update(dt) {
   }
   const prevBottom = player.y + player.h;
   updatePlayer(dt);
+  updateCamera();            // １１-５
+  updateAim();
   spawnEnemies(dt);
   updateEnemies(dt);
   collideWithEnemies(prevBottom);
   updateBars(dt);
-  collideWithBars();         
-  updateBullets(dt);        
-  collideBullets();         
-  updateChasers(dt);        
-  collideWithChasers();
-  updateExplosions(dt);     
+  collideWithBars();         // ９-５
+  updateBullets(dt);         // １０-５
+  collideBullets();          // １０-５
+  updateChasers(dt);         // １０-６
+  collideWithChasers();      // １０-６
+  updateExplosions(dt);
   if (player.hp <= 0) {
     gameState = "gameover";
+    return;
+  }
+
+  // ゴールに触れたらクリアにする（１１-６）
+  const goal = goalOf();
+  if (goal && aabb(player, goal)) {
+    gameState = "clear";
   }
 }
 
@@ -82,25 +92,35 @@ function drawHud() {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();                    // ステージの位置で描く
+  ctx.translate(-camera.x, 0);
   drawStage();
+  if (gameState !== "title") {
+    drawEnemies();
+    drawBars();                  // ９-５
+    drawChasers();               // １０-６
+    drawPlayer();
+    drawCannon();                // ９-６
+    drawBullets();               // １０-５
+    drawExplosions();
+  }
+  ctx.restore();                 // 画面の位置で描く
+
   if (gameState === "title") {
-    drawMessage("", "Enter かクリックで始める");
+    drawMessage("my game", "Enter かクリックで始める");
     drawAim();
     return;
   }
-  drawEnemies();
-  drawBars();                
-  drawChasers();             
-  drawPlayer();
-  drawCannon();              
-  drawBullets();   
-  drawExplosions();          
+
   drawHud();
   if (gameState === "pause") {
     drawMessage("PAUSE", "P でつづける");
   }
   if (gameState === "gameover") {
     drawMessage("GAME OVER", "SCORE " + score + "　Enter かクリックでもう一度");
+  }
+  if (gameState === "clear") {
+    drawMessage("STAGE CLEAR", "SCORE " + score + "　Enter かクリックでもう一度");
   }
   drawAim();
 }

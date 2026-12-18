@@ -1,11 +1,13 @@
 // マウス：canvas の上の位置を覚えておく
 const mouse = { x: -100, y: -100 };
 
-canvas.addEventListener("pointermove", (e) => {
+function updateMouse(e) {
   const rect = canvas.getBoundingClientRect();
   mouse.x = e.clientX - rect.left;
   mouse.y = e.clientY - rect.top;
-});
+}
+canvas.addEventListener("pointermove", updateMouse);
+
 
 function drawAim() {
   ctx.strokeStyle = "#ffd166";

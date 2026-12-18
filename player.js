@@ -53,14 +53,34 @@ document.addEventListener("keyup", (e) => {
   keys[e.code] = false;
 });
 
-function collideWithFloor() {
-  if (player.y + player.h > floor.y) {
-    player.y = floor.y - player.h;
-    player.vy = 0;
-    player.isGrounded = true;
-    player.jumpsLeft = MAX_JUMPS;
-  } else {
-    player.isGrounded = false;
+// 横に動いてブロックと重なったら、横だけ戻す（１１-５）
+function collideX() {
+  for (const b of blocksOf()) {
+    if (aabb(player, b)) {
+      if (player.vx > 0) {
+        player.x = b.x - player.w;
+      } else if (player.vx < 0) {
+        player.x = b.x + b.w;
+      }
+    }
+  }
+}
+
+// 縦に動いてブロックと重なったら、縦だけ戻す（１１-５）
+function collideY() {
+  player.isGrounded = false;
+  for (const b of blocksOf()) {
+    if (aabb(player, b)) {
+      if (player.vy > 0) {
+        player.y = b.y - player.h;
+        player.vy = 0;
+        player.isGrounded = true;
+        player.jumpsLeft = MAX_JUMPS;
+      } else if (player.vy < 0) {
+        player.y = b.y + b.h;
+        player.vy = 0;
+      }
+    }
   }
 }
 
@@ -86,8 +106,9 @@ function updatePlayer(dt) {
     player.vx = -MOVE_SPEED;
   }
   player.x = player.x + player.vx * dt;
-  // 画面の外へ出ないようにする
-  player.x = Math.max(0, Math.min(player.x, canvas.width - player.w));
+  collideX();                         // １１-５
+  // ステージの外へ出ないようにする
+  player.x = Math.max(0, Math.min(player.x, STAGE_W - player.w));
 
   if (player.vx > 0) {
     player.facing = 1;
@@ -99,7 +120,7 @@ function updatePlayer(dt) {
   const g = player.vy > 0 ? GRAVITY * FALL_GRAVITY_RATE : GRAVITY;
   player.vy = player.vy + g * dt;
   player.y = player.y + player.vy * dt;
-  collideWithFloor();
+  collideY();                         // １１-５
   const newState = decideState();
   if (newState !== player.state) {
     player.state = newState;
@@ -118,10 +139,14 @@ function updatePlayer(dt) {
     player.hitTimer = player.hitTimer - dt;
   }
 
-  // 照準の向き（９-６）
+}
+
+// 照準の向き（９-６・１１-５）
+// カメラ更新後に画面の位置をステージの位置に変換する
+function updateAim() {
   const pcx = player.x + player.w / 2;
   const pcy = player.y + player.h / 2;
-  player.aim = Math.atan2(mouse.y - pcy, mouse.x - pcx);
+  player.aim = Math.atan2(mouse.y - pcy, mouse.x + camera.x - pcx);
 }
 
 function drawPlayer() {

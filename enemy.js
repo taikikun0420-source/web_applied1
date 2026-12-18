@@ -42,9 +42,9 @@ function spawnEnemies(dt) {
   if (spawnTimer >= nextSpawn) {
     if (enemies.length < MAX_ENEMIES) {
       if (Math.random() < 0.5) {
-        enemies.push(createEnemy(0, 100));
+        enemies.push(createEnemy(camera.x, 100));
       } else {
-        enemies.push(createEnemy(canvas.width - 32, -100));
+        enemies.push(createEnemy(camera.x + canvas.width - 32, -100));
       }
     }
 
@@ -77,8 +77,8 @@ function updateEnemies(dt) {
         enemy.vx = -enemy.vx;
       }
 
-      if (enemy.x + enemy.w > canvas.width) {
-        enemy.x = canvas.width - enemy.w;
+      if (enemy.x + enemy.w > STAGE_W) {
+        enemy.x = STAGE_W - enemy.w;
         enemy.vx = -enemy.vx;
       }
     }
@@ -114,7 +114,6 @@ function updateEnemies(dt) {
 
 function collideWithEnemies(prevBottom) {
   const falling = player.vy > 0;
-
   for (const enemy of enemies) {
     if (aabb(player, enemy) &&
         prevBottom <= enemy.y &&
